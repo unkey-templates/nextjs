@@ -91,7 +91,7 @@ A push to the connected repository can also deploy when auto-deploy is on for th
 
 ## Local development
 
-Node.js 26.15.0 (see `.nvmrc` and `engines.node`).
+Node.js 26.15.1 (see `.nvmrc` and `engines.node`).
 
 ```bash
 docker compose up -d
