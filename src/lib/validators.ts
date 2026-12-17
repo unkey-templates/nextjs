@@ -40,7 +40,10 @@ export const updateTaskSchema = z.object({
     .string()
     .trim()
     .transform((value) => (value.length === 0 ? null : value)),
-  labelIds: z.array(z.string().trim().min(1)).max(12),
+  labelIds: z
+    .array(z.string().trim().min(1))
+    .max(12)
+    .transform((ids) => [...new Set(ids)]),
 });
 
 export const moveTaskSchema = z.object({

@@ -7,6 +7,7 @@ import { CreateProjectDialog } from "@/components/create-project-dialog";
 import { getWorkspaceAccess, listProjects } from "@/db/boards";
 import { TASK_STATUS_LABEL } from "@/lib/domain";
 import { getSession } from "@/lib/session";
+import { signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -31,7 +32,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ slug
   await connection();
   const { slug } = await params;
   const session = await getSession();
-  if (!session) redirect(`/sign-in?next=/w/${slug}`);
+  if (!session) redirect(signInPath(`/w/${slug}`));
   const access = await getWorkspaceAccess(session.user.id, slug);
   if (!access) notFound();
 

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { getWorkspaceAccess, listMemberships } from "@/db/boards";
 import { getSession } from "@/lib/session";
+import { signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -17,7 +18,7 @@ export default async function WorkspaceLayout({
   await connection();
   const { slug } = await params;
   const session = await getSession();
-  if (!session) redirect(`/sign-in?next=/w/${slug}`);
+  if (!session) redirect(signInPath(`/w/${slug}`));
 
   const access = await getWorkspaceAccess(session.user.id, slug);
   if (!access) notFound();

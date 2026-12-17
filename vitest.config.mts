@@ -1,5 +1,5 @@
+import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
-import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 config({ path: ".env" });
@@ -12,7 +12,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
 });

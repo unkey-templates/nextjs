@@ -7,6 +7,7 @@ import { CreateWorkspaceForm } from "@/components/create-workspace-form";
 import { Logo } from "@/components/logo";
 import { listMemberships } from "@/db/boards";
 import { getSession } from "@/lib/session";
+import { signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default async function WorkspacesPage() {
   await connection();
   const session = await getSession();
-  if (!session) redirect("/sign-in?next=/w");
+  if (!session) redirect(signInPath("/w"));
 
   const memberships = await listMemberships(session.user.id);
   if (memberships.length === 1 && memberships[0]) {

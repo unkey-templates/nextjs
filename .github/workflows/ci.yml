@@ -15,6 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17
@@ -64,3 +65,6 @@ jobs:
           cat /tmp/boards-server.log >&2
           exit 1
       - run: npm run test:e2e
+      - name: Server log
+        if: failure()
+        run: cat /tmp/boards-server.log

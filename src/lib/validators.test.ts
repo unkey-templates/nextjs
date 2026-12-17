@@ -5,6 +5,7 @@ import {
   createTaskSchema,
   createWorkspaceSchema,
   moveTaskSchema,
+  updateTaskSchema,
 } from "@/lib/validators";
 
 describe("validators", () => {
@@ -35,5 +36,21 @@ describe("validators", () => {
   it("rejects an empty comment", () => {
     const result = commentSchema.safeParse({ taskId: "task", body: "   " });
     expect(result.success).toBe(false);
+  });
+
+  it("drops repeated label ids so the join table stays insertable", () => {
+    const result = updateTaskSchema.safeParse({
+      taskId: "task",
+      title: "Ship onboarding",
+      description: "",
+      priority: "high",
+      assigneeId: "",
+      labelIds: ["bug", "bug", "docs"],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.labelIds).toEqual(["bug", "docs"]);
+      expect(result.data.assigneeId).toBeNull();
+    }
   });
 });

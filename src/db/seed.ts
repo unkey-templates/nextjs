@@ -294,7 +294,10 @@ async function main() {
 }
 
 main()
-  .then(() => process.exit(0))
+  .then(async () => {
+    const { closeDb } = await import("./index");
+    await closeDb();
+  })
   .catch((error) => {
     console.error(error);
     process.exit(1);

@@ -74,6 +74,7 @@ export async function getWorkspaceAccess(userId: string, slug: string) {
 async function uniqueSlug(name: string) {
   const db = getDb();
   const root = slugify(name) || "workspace";
+  const stem = root.slice(0, 44);
   let candidate = root;
   for (let attempt = 2; attempt < 50; attempt += 1) {
     const existing = await db
@@ -82,9 +83,9 @@ async function uniqueSlug(name: string) {
       .where(eq(workspaces.slug, candidate))
       .limit(1);
     if (!existing[0]) return candidate;
-    candidate = `${root}-${attempt}`.slice(0, 48);
+    candidate = `${stem}-${attempt}`;
   }
-  return `${root}-${newId().slice(0, 8)}`;
+  return `${stem}-${newId().slice(0, 8)}`;
 }
 
 export async function createWorkspace(userId: string, name: string) {
@@ -645,10 +646,4 @@ export async function listActivity(workspaceId: string) {
     ...row,
     createdAt: row.createdAt.toISOString(),
   }));
-}
-
-export async function getWorkspaceBySlug(slug: string) {
-  const db = getDb();
-  const rows = await db.select().from(workspaces).where(eq(workspaces.slug, slug)).limit(1);
-  return rows[0] ?? null;
 }

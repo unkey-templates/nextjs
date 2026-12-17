@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { AuthScreen } from "../sign-in/page";
+import { AuthScreen } from "@/components/auth-screen";
+
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = {

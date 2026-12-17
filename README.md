@@ -15,11 +15,13 @@ Boards is a team project and issue tracker. A person signs up with email and pas
 - Read the workspace activity feed.
 - Toggle light and dark mode.
 
-`/healthz` returns HTTP 200 JSON. When `DATABASE_URL` is set it checks the database and reports `connected` or `unreachable`. When the variable is absent it reports `not_configured`.
+`/healthz` returns HTTP 200 JSON. When `DATABASE_URL` is set it checks the database and reports `connected` or `unreachable`. When the variable is absent it reports `not_configured`. It stays 200 either way, because the Unkey health check should test that the process is up rather than that its dependencies are.
 
 ## Deploy on Unkey
 
-Boards is a Next.js app with no Dockerfile. Unkey automatic builds detect Node and Next.js from `package.json`, run `npm run build`, and start it with `npm start` (`next start -H 0.0.0.0 -p ${PORT:-3000}`). Unkey sets `PORT` to 8080. Leave the Dockerfile unset.
+Boards is a Next.js app with no Dockerfile. Unkey's automatic build, which the dashboard calls Automatic (no Dockerfile), detects the Node toolchain from the repository root, runs `npm run build`, and starts the app with `npm start` (`next start -H 0.0.0.0 -p ${PORT:-3000}`). Unkey sets `PORT` to 8080. Leave the Dockerfile unset.
+
+The build does not open a database connection, so it succeeds before you have attached PlanetScale. `DATABASE_URL` is only read when a request comes in.
 
 You need an Unkey workspace with a Compute plan and Unkey CLI 2.1.1 (`.unkey-cli-version`).
 
@@ -119,7 +121,7 @@ Open http://127.0.0.1:3000. After seeding, sign in as `avery@northwind.dev` with
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Next.js dev server. |
-| `npm run build` | Production build. Does not touch the schema. |
+| `npm run build` | Production build. Does not read the database or touch the schema. |
 | `npm start` | `next start -H 0.0.0.0 -p ${PORT:-3000}`. |
 | `npm run lint` | ESLint. |
 | `npm run typecheck` | `next typegen` and `tsc --noEmit`. |

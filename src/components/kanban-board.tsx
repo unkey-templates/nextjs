@@ -146,6 +146,7 @@ export function KanbanBoard({
               <SheetTitle className="sr-only">{activeTask.title}</SheetTitle>
               <SheetDescription className="sr-only">Task details, status, and comments.</SheetDescription>
               <TaskDetailView
+                key={activeTask.id}
                 task={activeTask}
                 projectKey={projectKey}
                 members={members}

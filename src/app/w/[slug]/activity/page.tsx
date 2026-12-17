@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 
+import { Timestamp } from "@/components/timestamp";
 import { getWorkspaceAccess, listActivity } from "@/db/boards";
 import { getSession } from "@/lib/session";
-import { formatTimestamp } from "@/lib/utils";
+import { signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -22,7 +23,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ slug:
   await connection();
   const { slug } = await params;
   const session = await getSession();
-  if (!session) redirect(`/sign-in?next=/w/${slug}/activity`);
+  if (!session) redirect(signInPath(`/w/${slug}/activity`));
   const access = await getWorkspaceAccess(session.user.id, slug);
   if (!access) notFound();
   const entries = await listActivity(access.workspace.id);
@@ -41,7 +42,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ slug:
               <div>
                 <p className="text-sm">{entry.summary}</p>
                 <p className="text-xs text-muted-foreground">
-                  {entry.actorName ?? "Someone"} · {formatTimestamp(entry.createdAt)}
+                  {entry.actorName ?? "Someone"} · <Timestamp value={entry.createdAt} />
                 </p>
               </div>
             </li>

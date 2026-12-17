@@ -7,6 +7,7 @@ import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { KanbanBoard } from "@/components/kanban-board";
 import { getProject, getTask, getWorkspaceAccess, listLabels, listMembers, listTasks } from "@/db/boards";
 import { getSession } from "@/lib/session";
+import { signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -40,7 +41,7 @@ export default async function ProjectPage({
   const { slug, projectId } = await params;
   const { task: taskId } = await searchParams;
   const session = await getSession();
-  if (!session) redirect(`/sign-in?next=/w/${slug}/projects/${projectId}`);
+  if (!session) redirect(signInPath(`/w/${slug}/projects/${projectId}`));
   const access = await getWorkspaceAccess(session.user.id, slug);
   if (!access) notFound();
   const project = await getProject(access.workspace.id, projectId);

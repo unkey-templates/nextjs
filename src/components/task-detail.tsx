@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { Timestamp } from "@/components/timestamp";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import type { CommentItem, LabelChip, Person, TaskDetail } from "@/db/boards";
 import { addCommentAction } from "@/lib/actions/comments";
 import { moveTaskAction, updateTaskAction } from "@/lib/actions/tasks";
 import { PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABEL, type TaskStatus } from "@/lib/domain";
-import { formatTimestamp, initials } from "@/lib/utils";
+import { initials } from "@/lib/utils";
 
 export function TaskDetailView({
   task,
@@ -237,7 +238,9 @@ function CommentRow({ comment }: { comment: CommentItem }) {
       <div>
         <p className="text-sm">
           <span className="font-medium">{comment.author?.name ?? "Former member"}</span>
-          <span className="ml-2 text-xs text-muted-foreground">{formatTimestamp(comment.createdAt)}</span>
+          <span className="ml-2 text-xs text-muted-foreground">
+            <Timestamp value={comment.createdAt} />
+          </span>
         </p>
         <p className="text-sm text-foreground/90">{comment.body}</p>
       </div>

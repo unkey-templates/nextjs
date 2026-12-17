@@ -40,10 +40,6 @@ export function canManageMembers(role: MemberRole) {
   return role === "owner";
 }
 
-export function canEditWorkspace(role: MemberRole) {
-  return role === "owner";
-}
-
 export function canWriteProject(role: MemberRole) {
   return role === "owner" || role === "member";
 }

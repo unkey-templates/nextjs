@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { getWorkspaceAccess, listMembers } from "@/db/boards";
 import { canManageMembers } from "@/lib/domain";
 import { getSession } from "@/lib/session";
-import { initials } from "@/lib/utils";
+import { initials, signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -21,7 +21,7 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
   await connection();
   const { slug } = await params;
   const session = await getSession();
-  if (!session) redirect(`/sign-in?next=/w/${slug}/members`);
+  if (!session) redirect(signInPath(`/w/${slug}/members`));
   const access = await getWorkspaceAccess(session.user.id, slug);
   if (!access) notFound();
   const members = await listMembers(access.workspace.id);
