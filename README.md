@@ -1,6 +1,6 @@
 ![Boards kanban for the Northwind workspace](docs/screenshot.png)
 
-Live demo: [https://nextjs-web-grok-bot.unkey.app](https://nextjs-web-grok-bot.unkey.app)
+Live demo: [https://nextjs-web-workspace-templates.unkey.app](https://nextjs-web-workspace-templates.unkey.app)
 
 # Boards
 
@@ -34,7 +34,7 @@ unkey github install
 
 unkey projects create --name="Boards" --slug=boards
 
-unkey apps create --project <project> --name Boards --slug boards \
+unkey apps create --project=boards --name=Boards --slug=boards \
   --git='{"repository":"<owner>/<repo>","defaultBranch":"main"}'
 ```
 
@@ -42,18 +42,20 @@ unkey apps create --project <project> --name Boards --slug boards \
 
 ### PlanetScale Postgres
 
-Connect PlanetScale in the Unkey dashboard, add the database to the project, and connect each environment to its own branch: production to `main`, preview to `preview`. Name the connection variables `DATABASE_URL` (pooled, PgBouncer port 6432) and `DATABASE_UNPOOLED_URL` (direct, port 5432). Production and preview use the same names and point at different branches.
+Connect PlanetScale in the Unkey dashboard, add the database to the project, and connect each environment to its own branch: production to `main`, preview to `preview`. Under **Advanced options**, set **Read-write URL** to `DATABASE_URL` (pooled, PgBouncer port 6432) and **Unpooled URL** to `DATABASE_UNPOOLED_URL` (direct, port 5432). Production and preview use the same names and point at different branches. Production has no deployment yet, so the button says **Connect**, and the first deployment below gets the database.
 
-Also set these yourself, per environment:
+Also set these yourself, per environment, on the app's **Environment variables** page or with `unkey environments variables set`. Mark `BETTER_AUTH_SECRET` as sensitive.
 
 | Variable | Purpose |
 | --- | --- |
-| `BETTER_AUTH_SECRET` | Session signing secret, at least 32 characters. |
+| `BETTER_AUTH_SECRET` | Session signing secret, at least 32 characters. Generate one with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | Public URL of that environment, including `https://`. |
+
+Unkey hostnames are `<project>-<app>-<workspace>.unkey.app` for production and `<project>-<app>-preview-<workspace>.unkey.app` for the preview environment. Better Auth trusts only the origin in `BETTER_AUTH_URL`, so on preview, sign-in works on that environment hostname, not on branch or commit hostnames.
 
 The app reads `DATABASE_URL` for runtime queries and disables prepared statements so PgBouncer transaction pooling works. Migrations read `DATABASE_UNPOOLED_URL`, then `DATABASE_URL` if the unpooled URL is unset.
 
-Unkey deployment credentials cannot run DDL. Boards does not migrate on startup and does not migrate during `npm run build`. From your machine, with your own PlanetScale credential in `DATABASE_UNPOOLED_URL`, apply the SQL in `drizzle/`:
+Unkey deployment credentials cannot run DDL. Boards does not migrate on startup and does not migrate during `npm run build`. From your machine, with your own PlanetScale credential, apply the SQL in `drizzle/` before the first deployment. Set the URLs explicitly, or the scripts fall back to your local `.env`:
 
 ```bash
 DATABASE_UNPOOLED_URL="postgres://..." npm run db:migrate
@@ -67,15 +69,12 @@ DATABASE_URL="postgres://..." DATABASE_UNPOOLED_URL="postgres://..." npm run db:
 Set the health check on production and preview, then deploy. `deployments create` returns a deployment id while the build keeps running. Poll until `status` is `ready`.
 
 ```bash
-unkey environments settings update --project <project> --app boards --environment production \
-  --port 8080 \
-  --healthcheck='{"method":"GET","path":"/healthz"}'
+for env in production preview; do
+  unkey environments settings update --project=boards --app=boards --environment=$env \
+    --healthcheck='{"method":"GET","path":"/healthz"}'
+done
 
-unkey environments settings update --project <project> --app boards --environment preview \
-  --port 8080 \
-  --healthcheck='{"method":"GET","path":"/healthz"}'
-
-unkey deployments create --project <project> --app boards --environment production
+unkey deployments create --project=boards --app=boards --environment=production
 
 unkey deployments get --deployment-id=<deployment-id> --json
 ```
