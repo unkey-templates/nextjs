@@ -28,7 +28,7 @@ Boards is a Next.js 16 App Router app (React 19, TypeScript strict, Tailwind CSS
 - Do not add a Dockerfile, `.dockerignore`, or `output: "standalone"`. `npm start` must stay `next start -H 0.0.0.0 -p ${PORT:-3000}`.
 - Mutations go through Zod-validated server actions in `src/lib/actions` and must check workspace membership and role.
 - Keep route-level `loading.tsx`, `error.tsx`, and `not-found.tsx` in place. Keep `app/opengraph-image.tsx` on `ImageResponse`.
-- Node is pinned to 26.15.0 in `engines.node` and `.nvmrc`.
+- Node is pinned to 26.15.1 in `engines.node` and `.nvmrc`.
 
 ## Checks
 
