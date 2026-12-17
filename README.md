@@ -1,190 +1,153 @@
-# Next.js on Unkey
+![Boards kanban for the Northwind workspace](docs/screenshot.png)
 
-A Next.js 16 app that runs as a real server on Unkey.
+Live demo: [https://nextjs-web-grok-bot.unkey.app](https://nextjs-web-grok-bot.unkey.app)
 
-This is a small Next.js 16 App Router app. Unkey detects Node and Next.js and builds it automatically, then runs `npm start` (`next start`). The server stays warm behind a gateway on an `unkey.app` domain. Use it as a starting point for a full-stack app, a dashboard, or a marketing site with server-side logic.
+# Boards
 
-- `GET /` returns a response rendered by the server
-- `GET /healthz` returns `{"status":"ok"}` with a 200, for Unkey's health check
-- `npm start` listens on `0.0.0.0` and the port in `PORT`. Unkey sets `PORT` to 8080
-- CI on every push: lint, typecheck, tests, a production build, and a smoke test of `/`, `/healthz`, and a `/_next/static` asset
+Boards is a team project and issue tracker. A person signs up with email and password, creates a workspace, and invites teammates as owners or members. Inside a workspace, projects each have a kanban board with Backlog, In progress, In review, and Done. Opening a task shows the title, description, priority, status, assignee, labels, and comments. The workspace activity feed records creates, status moves, comments, and new members.
 
-## Deploy to Unkey
+## What you can do
 
-You need an Unkey workspace with a Compute plan.
+- Create an account and sign in with Better Auth (email and password).
+- Create and switch workspaces. The creator is the owner. Owners can add members.
+- Create projects, then add tasks and move them across the four columns.
+- Open a task in a drawer or on its own page, edit it, and leave comments.
+- Read the workspace activity feed.
+- Toggle light and dark mode.
 
-[Fork this repository](https://github.com/unkey-templates/nextjs/fork), then in the [Unkey dashboard](https://app.unkey.com) connect the fork to an app and deploy. Unkey detects Node and Next.js and builds automatically.
+`/healthz` returns HTTP 200 JSON. When `DATABASE_URL` is set it checks the database and reports `connected` or `unreachable`. When the variable is absent it reports `not_configured`.
 
-That's it. When the deployment reaches `ready`, the deployment page shows your `unkey.app` domain. Every push to `main` ships to production, and every other branch gets a preview deployment.
+## Deploy on Unkey
 
-Prefer the terminal? The same thing with [Unkey CLI](https://www.unkey.com/docs/platform/cli/install) 2.1.1:
+Boards is a Next.js app with no Dockerfile. Unkey automatic builds detect Node and Next.js from `package.json`, run `npm run build`, and start it with `npm start` (`next start -H 0.0.0.0 -p ${PORT:-3000}`). Unkey sets `PORT` to 8080. Leave the Dockerfile unset.
+
+You need an Unkey workspace with a Compute plan and Unkey CLI 2.1.1 (`.unkey-cli-version`).
 
 ```bash
 npm install -g unkey@2.1.1
 unkey login
 
-# Once per workspace: prints a URL to install the Unkey GitHub App on your account or org.
+# Once per workspace: prints a URL to install the Unkey GitHub App.
 unkey github install
 
-unkey projects create --name="Next.js" --slug=nextjs
+unkey projects create --name="Boards" --slug=boards
 
-unkey apps create --project <project> --name web --slug web \
+unkey apps create --project <project> --name Boards --slug boards \
   --git='{"repository":"<owner>/<repo>","defaultBranch":"main"}'
+```
 
-unkey environments settings update --project <project> --app web --environment production \
+`unkey login` is OAuth in the browser. If you are driving the CLI from an agent, run `unkey login --no-browser`, open the printed URL, and wait until it says you are signed in. If you have more than one workspace, pick it with `unkey workspace switch <workspace-id>`.
+
+### PlanetScale Postgres
+
+Connect PlanetScale in the Unkey dashboard, add the database to the project, and connect each environment to its own branch: production to `main`, preview to `preview`. Name the connection variables `DATABASE_URL` (pooled, PgBouncer port 6432) and `DATABASE_UNPOOLED_URL` (direct, port 5432). Production and preview use the same names and point at different branches.
+
+Also set these yourself, per environment:
+
+| Variable | Purpose |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | Session signing secret, at least 32 characters. |
+| `BETTER_AUTH_URL` | Public URL of that environment, including `https://`. |
+
+The app reads `DATABASE_URL` for runtime queries and disables prepared statements so PgBouncer transaction pooling works. Migrations read `DATABASE_UNPOOLED_URL`, then `DATABASE_URL` if the unpooled URL is unset.
+
+Unkey deployment credentials cannot run DDL. Boards does not migrate on startup and does not migrate during `npm run build`. From your machine, with your own PlanetScale credential in `DATABASE_UNPOOLED_URL`, apply the SQL in `drizzle/`:
+
+```bash
+DATABASE_UNPOOLED_URL="postgres://..." npm run db:migrate
+DATABASE_URL="postgres://..." DATABASE_UNPOOLED_URL="postgres://..." npm run db:seed
+```
+
+`npm run db:seed` is idempotent. It creates the Northwind demo workspace if needed and refreshes its projects, tasks, labels, comments, and activity. Demo sign-in: `avery@northwind.dev` / `northwind-demo`.
+
+### Health check and deploy
+
+Set the health check on production and preview, then deploy. `deployments create` returns a deployment id while the build keeps running. Poll until `status` is `ready`.
+
+```bash
+unkey environments settings update --project <project> --app boards --environment production \
+  --port 8080 \
   --healthcheck='{"method":"GET","path":"/healthz"}'
 
-unkey environments settings update --project <project> --app web --environment preview \
+unkey environments settings update --project <project> --app boards --environment preview \
+  --port 8080 \
   --healthcheck='{"method":"GET","path":"/healthz"}'
 
-unkey deployments create --project <project> --app web --environment production
-```
+unkey deployments create --project <project> --app boards --environment production
 
-## Run it locally
-
-Needs Node.js 26.15.0 (see `.nvmrc` and `engines.node`).
-
-```bash
-npm install
-npm run dev
-```
-
-Then, in another terminal:
-
-```bash
-curl -s http://localhost:3000/healthz
-```
-
-```text
-{"status":"ok"}
-```
-
-Open http://localhost:3000 in a browser to see the server-rendered page with the region and render time.
-
-Run the same checks CI runs:
-
-```bash
-npm run lint       # ESLint with the Next.js core-web-vitals and TypeScript rules
-npm run typecheck  # next typegen, then tsc --noEmit (strict)
-npm test           # Vitest
-npm run build      # next build
-PORT=8080 npm start
-```
-
-With the server up, these must return 200. The last one is a `/_next/static` URL taken from the HTML of `/`:
-
-```bash
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/healthz
-asset="$(curl -fsS http://127.0.0.1:8080/ | grep -oE '/_next/static/[^" ]+' | head -n 1)"
-curl -fsS -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:8080${asset}"
-```
-
-## Environment variables
-
-| Variable | What it does | Default |
-| --- | --- | --- |
-| `PORT` | Port `next start` listens on. Unkey sets it. | `3000` |
-| `UNKEY_REGION` | Region the instance runs in. Set by Unkey, shown on `/`. | `local` |
-| `UNKEY_DEPLOYMENT_ID` | ID of the running deployment. Set by Unkey. | unset |
-
-Add your own variables per environment in the dashboard under **App settings** > **Environments**, or with `unkey environments variables`. Mark secrets as sensitive so they're write-only.
-
-## Project structure
-
-```text
-.
-├── app/
-│   ├── healthz/route.ts   # GET /healthz, the health check Unkey probes
-│   ├── globals.css
-│   ├── layout.tsx
-│   └── page.tsx           # GET /, rendered on every request
-├── lib/runtime.ts         # reads UNKEY_REGION and UNKEY_DEPLOYMENT_ID
-├── test/                  # Vitest tests
-├── .nvmrc                 # Node 26.15.0, also read by Railpack
-├── next.config.ts
-├── package.json           # engines.node and the start script
-└── .github/workflows/ci.yml
-```
-
-## How it works
-
-`next build` writes the server and the static assets under `.next`. `npm start` runs `next start -H 0.0.0.0 -p ${PORT:-3000}`, which serves pages, route handlers, `.next/static`, and `public`. Unkey detects Node and Next.js, runs the `build` script, then runs the `start` script with `PORT` set. The page at `/` is `force-dynamic`, so a response proves a live server answered.
-
-## For coding agents
-
-Start with [unkey.com/agents](https://unkey.com/agents) for how to connect to Unkey over MCP or the CLI. Everything below runs without an Unkey credential unless it says otherwise.
-
-**Set up and check the code.** Run from the repository root. Every command must exit 0.
-
-```bash
-npm ci
-npm run lint && npm run typecheck && npm test && npm run build
-```
-
-**Check the server the way Unkey runs it.** Build, start with `PORT=8080`, then curl `/`, `/healthz`, and one `/_next/static` URL from the HTML of `/`. Each response must be 200.
-
-```bash
-npm run build
-PORT=8080 npm start
-```
-
-```bash
-curl -fsS -o /dev/null -w 'GET / %{http_code}\n' http://127.0.0.1:8080/
-curl -fsS -o /dev/null -w 'GET /healthz %{http_code}\n' http://127.0.0.1:8080/healthz
-asset="$(curl -fsS http://127.0.0.1:8080/ | grep -oE '/_next/static/[^" ]+' | head -n 1)"
-curl -fsS -o /dev/null -w "GET ${asset} %{http_code}\n" "http://127.0.0.1:8080${asset}"
-```
-
-**Deploy.** Needs Unkey CLI 2.1.1 and a CLI session from `unkey login`. The login is OAuth in the browser, so a human has to approve it: run `unkey login --no-browser`, hand them the printed URL, and wait for `Signed in.`. Then confirm the workspace before you deploy:
-
-```bash
-unkey whoami
-unkey workspace list    # if you have more than one, pick it with: unkey workspace switch <workspace-id>
-```
-
-Then connect the repo to an app, set the health check on production and preview, and deploy. Unkey detects Node and Next.js and builds automatically.
-
-```bash
-# Once per workspace: prints a URL to install the Unkey GitHub App on your account or org.
-unkey github install
-
-unkey projects create --name="Next.js" --slug=nextjs
-
-unkey apps create --project <project> --name web --slug web \
-  --git='{"repository":"<owner>/<repo>","defaultBranch":"main"}'
-
-unkey environments settings update --project <project> --app web --environment production \
-  --healthcheck='{"method":"GET","path":"/healthz"}'
-
-unkey environments settings update --project <project> --app web --environment preview \
-  --healthcheck='{"method":"GET","path":"/healthz"}'
-
-unkey deployments create --project <project> --app web --environment production
-```
-
-`deployments create` returns a deployment ID straight away. Poll it until `status` is `ready` (or `failed`, `cancelled`, `stopped`, `superseded`, `skipped`):
-
-```bash
 unkey deployments get --deployment-id=<deployment-id> --json
 ```
 
-**Verify.** Success means both of these exit 0. The deployment page and `deployments get` list the domains.
+When the deployment is ready, the domains are on that payload. These should both exit 0:
 
 ```bash
-unkey healthcheck https://<your-domain>.unkey.app/
-unkey healthcheck https://<your-domain>.unkey.app/healthz
+unkey healthcheck https://<your-domain>/
+unkey healthcheck https://<your-domain>/healthz
 ```
 
-**Rules for changes.** Keep `GET /healthz` cheap and returning 200. Keep `npm start` listening on `0.0.0.0` and `PORT`. Run the check commands above before you open a pull request.
+A push to the connected repository can also deploy when auto-deploy is on for that environment. Settings apply to the next deployment.
 
-## Learn more
+## Local development
 
-- [Unkey compute docs](https://www.unkey.com/docs/compute)
-- [Health checks](https://www.unkey.com/docs/compute/configure/health-checks)
-- [Environment variables](https://www.unkey.com/docs/compute/configure/environment-variables)
-- [Unkey for agents](https://unkey.com/agents)
+Node.js 26.15.0 (see `.nvmrc` and `engines.node`).
 
-## License
+```bash
+docker compose up -d
+cp .env.example .env
+npm install
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
 
-MIT
+`docker-compose.yml` is only for local Postgres. It is not how the app is deployed.
+
+Open http://127.0.0.1:3000. After seeding, sign in as `avery@northwind.dev` with password `northwind-demo`.
+
+## Environment variables
+
+| Variable | Required | Used for |
+| --- | --- | --- |
+| `DATABASE_URL` | Runtime | Pooled Postgres URL. The app sets `prepare: false` for PgBouncer. |
+| `DATABASE_UNPOOLED_URL` | Migrations | Direct Postgres URL. Falls back to `DATABASE_URL`. |
+| `BETTER_AUTH_SECRET` | Yes | Better Auth secret. |
+| `BETTER_AUTH_URL` | Yes | Public base URL. Use `https://` in production so cookies are marked Secure. |
+| `PORT` | Platform | Port passed to `next start`. Defaults to 3000. |
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Next.js dev server. |
+| `npm run build` | Production build. Does not touch the schema. |
+| `npm start` | `next start -H 0.0.0.0 -p ${PORT:-3000}`. |
+| `npm run lint` | ESLint. |
+| `npm run typecheck` | `next typegen` and `tsc --noEmit`. |
+| `npm test` | Vitest unit and Postgres integration tests. |
+| `npm run test:e2e` | Playwright against a running app. |
+| `npm run db:generate` | Create a new SQL migration from the Drizzle schema. |
+| `npm run db:migrate` | Apply `drizzle/` with drizzle-kit. |
+| `npm run db:seed` | Load idempotent demo data. |
+
+## Project structure
+
+```
+src/app/                  App Router pages, /healthz, /api/auth/[...all]
+src/app/opengraph-image.tsx
+src/components/           UI, kanban, task drawer, dialogs
+src/db/                   Drizzle client, schema, queries, seed
+src/lib/                  Better Auth, Zod validators, server actions
+drizzle/                  SQL migrations generated by drizzle-kit
+e2e/                      Playwright tests
+docs/screenshot.png       Seeded kanban at 1280x800
+```
+
+Auth tables (`user`, `session`, `account`, `verification`) come from Better Auth's Drizzle schema. Workspace, project, task, label, comment, and activity tables are the Boards model. Server actions validate input with Zod and check workspace membership before writing.
+
+## Tests
+
+GitHub Actions starts Postgres, runs `npm run db:migrate` and `npm run db:seed`, then lint, typecheck, Vitest, `next build`, and Playwright. The browser tests sign up, create a workspace, project, and task, move the task, add a comment, and check that `/healthz` and `/_next/static/*` return 200.
+
+## Coding agents
+
+Agents working in this repo should read [AGENTS.md](AGENTS.md). For Unkey agent workflows, start at [https://unkey.com/agents](https://unkey.com/agents).

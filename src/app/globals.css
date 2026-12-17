@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f3efe6;
+  --foreground: #1d1916;
+  --card: #fffdf8;
+  --card-foreground: #1d1916;
+  --popover: #fffdf8;
+  --popover-foreground: #1d1916;
+  --primary: #9a4e2c;
+  --primary-foreground: #fff8f3;
+  --secondary: #ebe4d6;
+  --secondary-foreground: #1d1916;
+  --muted: #ebe4d6;
+  --muted-foreground: #6d645b;
+  --accent: #efe6d4;
+  --accent-foreground: #1d1916;
+  --destructive: #9f2d2d;
+  --border: #e2d9c8;
+  --input: #d9d0bf;
+  --ring: #9a4e2c;
+  --sidebar: #ebe4d4;
+  --radius: 0.8rem;
+}
+
+.dark {
+  --background: #141210;
+  --foreground: #f4efe7;
+  --card: #1e1a17;
+  --card-foreground: #f4efe7;
+  --popover: #241f1b;
+  --popover-foreground: #f4efe7;
+  --primary: #e2a07a;
+  --primary-foreground: #2a150c;
+  --secondary: #2a2420;
+  --secondary-foreground: #f4efe7;
+  --muted: #2a2420;
+  --muted-foreground: #b3a79b;
+  --accent: #322b26;
+  --accent-foreground: #f4efe7;
+  --destructive: #e07a72;
+  --border: #3a322c;
+  --input: #3a322c;
+  --ring: #e2a07a;
+  --sidebar: #1a1613;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display), ui-serif, Georgia, serif;
+}

@@ -1,68 +1,45 @@
-# Agent instructions
+<!-- BEGIN:nextjs-agent-rules -->
 
-This repository is the Unkey Next.js template. The full guide for agents is the "For coding agents" section of [README.md](./README.md). The short version:
+## This is NOT the Next.js you know
 
-Start with [unkey.com/agents](https://unkey.com/agents) for how to connect to Unkey over MCP or the CLI. Everything below runs without an Unkey credential unless it says otherwise.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
-**Set up and check the code.** Run from the repository root. Every command must exit 0.
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+# Boards
+
+Boards is a Next.js 16 App Router app (React 19, TypeScript strict, Tailwind CSS, shadcn/ui) for workspaces, projects, a four-column kanban, task details, and an activity feed.
+
+## Rules for this repo
+
+- Authentication is Better Auth with the Drizzle adapter. Do not add homemade password hashing or session cookies. Seed users with `hashPassword` from `better-auth/crypto`.
+- Runtime queries use `DATABASE_URL` through `postgres` with `prepare: false` (PgBouncer on port 6432). Migrations use `DATABASE_UNPOOLED_URL` or `DATABASE_URL` via `drizzle.config.ts`.
+- Do not run migrations on startup, in instrumentation, or during `npm run build`. Users apply `drizzle/` with `npm run db:migrate` using their own PlanetScale credential.
+- Do not add a Dockerfile, `.dockerignore`, or `output: "standalone"`. `npm start` must stay `next start -H 0.0.0.0 -p ${PORT:-3000}`.
+- Mutations go through Zod-validated server actions in `src/lib/actions` and must check workspace membership and role.
+- Keep route-level `loading.tsx`, `error.tsx`, and `not-found.tsx` in place. Keep `app/opengraph-image.tsx` on `ImageResponse`.
+- Node is pinned to 26.15.0 in `engines.node` and `.nvmrc`.
+
+## Checks
 
 ```bash
-npm ci
-npm run lint && npm run typecheck && npm test && npm run build
-```
-
-**Check the server the way Unkey runs it.** Build, start with `PORT=8080`, then curl `/`, `/healthz`, and one `/_next/static` URL from the HTML of `/`. Each response must be 200.
-
-```bash
+npm run lint
+npm run typecheck
+npm test
 npm run build
-PORT=8080 npm start
+npm run test:e2e
 ```
 
-```bash
-curl -fsS -o /dev/null -w 'GET / %{http_code}\n' http://127.0.0.1:8080/
-curl -fsS -o /dev/null -w 'GET /healthz %{http_code}\n' http://127.0.0.1:8080/healthz
-asset="$(curl -fsS http://127.0.0.1:8080/ | grep -oE '/_next/static/[^" ]+' | head -n 1)"
-curl -fsS -o /dev/null -w "GET ${asset} %{http_code}\n" "http://127.0.0.1:8080${asset}"
-```
+Vitest integration tests and Playwright need `DATABASE_URL` and a migrated Postgres database. Playwright expects the app on `http://127.0.0.1:8080` with `BETTER_AUTH_URL` set to that origin when it starts `npm start`.
 
-**Deploy.** Needs Unkey CLI 2.1.1 and a CLI session from `unkey login`. The login is OAuth in the browser, so a human has to approve it: run `unkey login --no-browser`, hand them the printed URL, and wait for `Signed in.`. Then confirm the workspace before you deploy:
-
-```bash
-unkey whoami
-unkey workspace list    # if you have more than one, pick it with: unkey workspace switch <workspace-id>
-```
-
-Then connect the repo to an app, set the health check on production and preview, and deploy. Unkey detects Node and Next.js and builds automatically.
-
-```bash
-# Once per workspace: prints a URL to install the Unkey GitHub App on your account or org.
-unkey github install
-
-unkey projects create --name="Next.js" --slug=nextjs
-
-unkey apps create --project <project> --name web --slug web \
-  --git='{"repository":"<owner>/<repo>","defaultBranch":"main"}'
-
-unkey environments settings update --project <project> --app web --environment production \
-  --healthcheck='{"method":"GET","path":"/healthz"}'
-
-unkey environments settings update --project <project> --app web --environment preview \
-  --healthcheck='{"method":"GET","path":"/healthz"}'
-
-unkey deployments create --project <project> --app web --environment production
-```
-
-`deployments create` returns a deployment ID straight away. Poll it until `status` is `ready` (or `failed`, `cancelled`, `stopped`, `superseded`, `skipped`):
-
-```bash
-unkey deployments get --deployment-id=<deployment-id> --json
-```
-
-**Verify.** Success means both of these exit 0. The deployment page and `deployments get` list the domains.
-
-```bash
-unkey healthcheck https://<your-domain>.unkey.app/
-unkey healthcheck https://<your-domain>.unkey.app/healthz
-```
-
-**Rules for changes.** Keep `GET /healthz` cheap and returning 200. Keep `npm start` listening on `0.0.0.0` and `PORT`. Run the check commands above before you open a pull request.
+For Unkey agent workflows, start at https://unkey.com/agents. Deploy with Unkey CLI 2.1.1 (`.unkey-cli-version`): `unkey login`, `unkey github install`, `unkey projects create`, `unkey apps create`, `unkey environments settings update` (health check `GET /healthz` on production and preview), then `unkey deployments create`. Poll `unkey deployments get` until `status` is `ready`. Confirm with `unkey healthcheck` on `/` and `/healthz`.
