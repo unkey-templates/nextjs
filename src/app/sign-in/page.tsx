@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
-import { DEMO_PASSWORD, DEMO_USERS } from "@/db/demo";
 
+import { DemoAccount } from "./demo-account";
 import { SignInForm } from "./sign-in-form";
 
 export const instant = false;
@@ -25,11 +26,9 @@ export default async function SignInPage({
       alternate={{ href: "/sign-up", label: "Need an account? Create one" }}
     >
       <SignInForm nextPath={params.next} />
-      {process.env.NODE_ENV !== "production" ? (
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-          After seeding, try {DEMO_USERS[0]?.email} / {DEMO_PASSWORD}.
-        </p>
-      ) : null}
+      <Suspense fallback={null}>
+        <DemoAccount nextPath={params.next} />
+      </Suspense>
     </AuthScreen>
   );
 }

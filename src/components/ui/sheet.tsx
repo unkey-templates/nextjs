@@ -16,12 +16,17 @@ export function SheetContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/25" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/25 dark:bg-black/60" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-border bg-card shadow-2xl",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-border bg-card shadow-2xl focus:outline-none",
           className,
         )}
+        onOpenAutoFocus={(event) => {
+          // Focus the panel itself. Focusing the first field would select its text.
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
         {...props}
       >
         {children}

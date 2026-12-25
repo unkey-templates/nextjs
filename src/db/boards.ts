@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { getDb } from "@/db";
+import { DEMO_OWNER } from "@/db/demo";
 import {
   activity,
   comments,
@@ -646,4 +647,14 @@ export async function listActivity(workspaceId: string) {
     ...row,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+
+/** Whether `npm run db:seed` has created the demo owner in this database. */
+export async function hasDemoOwner() {
+  const rows = await getDb()
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, DEMO_OWNER.email))
+    .limit(1);
+  return rows.length > 0;
 }

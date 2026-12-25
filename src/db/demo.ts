@@ -5,12 +5,14 @@ export const DEMO_WORKSPACE = {
   slug: "northwind",
 };
 
+export const DEMO_OWNER = {
+  name: "Avery Chen",
+  email: "avery@northwind.dev",
+  role: "owner" as const,
+};
+
 export const DEMO_USERS = [
-  {
-    name: "Avery Chen",
-    email: "avery@northwind.dev",
-    role: "owner" as const,
-  },
+  DEMO_OWNER,
   {
     name: "Jordan Hale",
     email: "jordan@northwind.dev",

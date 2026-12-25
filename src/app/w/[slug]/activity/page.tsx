@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 
-import { Timestamp } from "@/components/timestamp";
+import { ActivityFeed } from "@/components/activity-feed";
 import { getWorkspaceAccess, listActivity } from "@/db/boards";
 import { getSession } from "@/lib/session";
 import { signInPath } from "@/lib/utils";
@@ -35,19 +35,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ slug:
       {entries.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">Nothing has happened in this workspace yet.</p>
       ) : (
-        <ol className="mt-6 grid gap-3">
-          {entries.map((entry) => (
-            <li key={entry.id} className="grid grid-cols-[auto_1fr] gap-3">
-              <span className="mt-1.5 size-2 rounded-full bg-primary" />
-              <div>
-                <p className="text-sm">{entry.summary}</p>
-                <p className="text-xs text-muted-foreground">
-                  {entry.actorName ?? "Someone"} · <Timestamp value={entry.createdAt} />
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <ActivityFeed entries={entries} />
       )}
     </div>
   );

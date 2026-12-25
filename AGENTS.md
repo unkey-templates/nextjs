@@ -27,6 +27,7 @@ Boards is a Next.js 16 App Router app (React 19, TypeScript strict, Tailwind CSS
 - Do not run migrations on startup, in instrumentation, or during `npm run build`. Users apply `drizzle/` with `npm run db:migrate` using their own PlanetScale credential.
 - Do not add a Dockerfile, `.dockerignore`, or `output: "standalone"`. `npm start` must stay `next start -H 0.0.0.0 -p ${PORT:-3000}`.
 - Mutations go through Zod-validated server actions in `src/lib/actions` and must check workspace membership and role.
+- `/` and `/demo` are a public demo with in-browser state (`src/lib/demo-state.ts`). Keep them free of database access and server actions. The demo and the real board share `board-columns.tsx`, `task-detail-form.tsx`, and `new-task-dialog.tsx`, so put UI changes there and data access in the wrappers.
 - Keep route-level `loading.tsx`, `error.tsx`, and `not-found.tsx` in place. Keep `app/opengraph-image.tsx` on `ImageResponse`.
 - Node is pinned to 26.15.1 in `engines.node` and `.nvmrc`.
 

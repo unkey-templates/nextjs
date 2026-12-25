@@ -9,9 +9,11 @@ async function main() {
   const { account, activity, labels, projects, taskLabels, tasks, user, workspaceMembers, workspaces, comments } =
     await import("./schema");
   const { DEMO_PASSWORD, DEMO_USERS, DEMO_WORKSPACE } = await import("./demo");
+  const { DEMO_ACTIVITY, DEMO_LABELS, DEMO_PROJECTS, DEMO_TASKS } = await import("./demo-board");
 
   const db = getDb();
   const now = new Date();
+  const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
 
   async function ensureUser(person: { name: string; email: string }) {
     const existing = await db.select().from(user).where(eq(user.email, person.email)).limit(1);
@@ -84,209 +86,65 @@ async function main() {
   await db.delete(projects).where(eq(projects.workspaceId, workspace.id));
   await db.delete(labels).where(eq(labels.workspaceId, workspace.id));
 
-  const labelDefs = [
-    { name: "Bug", color: "#9f2d2d" },
-    { name: "Feature", color: "#2f6f4e" },
-    { name: "Design", color: "#6d4c7d" },
-    { name: "Docs", color: "#3d4f73" },
-  ];
+  function personId(email: string) {
+    const row = people.get(email);
+    if (!row) throw new Error(`Missing demo member ${email}`);
+    return row.id;
+  }
+
   const labelIds = new Map<string, string>();
-  for (const label of labelDefs) {
+  for (const label of DEMO_LABELS) {
     const id = crypto.randomUUID();
     labelIds.set(label.name, id);
     await db.insert(labels).values({ id, workspaceId: workspace.id, name: label.name, color: label.color });
   }
 
-  const jordan = people.get("jordan@northwind.dev");
-  const sam = people.get("sam@northwind.dev");
-  if (!jordan || !sam) throw new Error("Missing demo members");
+  const projectIds = new Map<string, string>();
+  for (const project of DEMO_PROJECTS) {
+    const id = crypto.randomUUID();
+    projectIds.set(project.key, id);
+    await db.insert(projects).values({ id, workspaceId: workspace.id, ...project });
+  }
 
-  const platformId = crypto.randomUUID();
-  const websiteId = crypto.randomUUID();
-  await db.insert(projects).values([
-    {
-      id: platformId,
-      workspaceId: workspace.id,
-      name: "Platform",
-      key: "PLT",
-      description: "The product surface the team ships every week.",
-    },
-    {
-      id: websiteId,
-      workspaceId: workspace.id,
-      name: "Website",
-      key: "WEB",
-      description: "Marketing pages and the public story.",
-    },
-  ]);
-
-  type SeedTask = {
-    id: string;
-    projectId: string;
-    number: number;
-    title: string;
-    description: string;
-    status: "backlog" | "in_progress" | "in_review" | "done";
-    priority: "low" | "medium" | "high" | "urgent";
-    assigneeId: string | null;
-    position: number;
-    labels: string[];
-    comments?: { authorId: string; body: string }[];
-  };
-
-  const seedTasks: SeedTask[] = [
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 1,
-      title: "Write the rollout note",
-      description: "Explain the workspace switch and what reviewers should look for.",
-      status: "backlog",
-      priority: "medium",
-      assigneeId: null,
-      position: 1,
-      labels: ["Docs"],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 2,
-      title: "Collect billing edge cases",
-      description: "List the invoices that failed to attach a receipt last month.",
-      status: "backlog",
-      priority: "high",
-      assigneeId: sam.id,
-      position: 2,
-      labels: ["Bug"],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 3,
-      title: "Workspace switcher polish",
-      description: "Tighten the menu spacing and keep the current workspace obvious.",
-      status: "in_progress",
-      priority: "high",
-      assigneeId: owner.id,
-      position: 1,
-      labels: ["Design"],
-      comments: [
-        { authorId: jordan.id, body: "The current name should stay visible when the menu is closed." },
-      ],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 4,
-      title: "Keyboard path in the task drawer",
-      description: "Status, assignee, and comment should be reachable without a pointer.",
-      status: "in_progress",
-      priority: "medium",
-      assigneeId: jordan.id,
-      position: 2,
-      labels: ["Feature"],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 5,
-      title: "Comment composer states",
-      description: "Empty, pending, and error states for the comment box.",
-      status: "in_review",
-      priority: "medium",
-      assigneeId: owner.id,
-      position: 1,
-      labels: ["Design"],
-      comments: [{ authorId: owner.id, body: "Ready for a pass on the empty state copy." }],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 6,
-      title: "Label colors for the board",
-      description: "Bug, feature, design, and docs each have a distinct chip.",
-      status: "done",
-      priority: "low",
-      assigneeId: sam.id,
-      position: 1,
-      labels: ["Design"],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: platformId,
-      number: 7,
-      title: "Activity feed for status changes",
-      description: "Every move between columns writes a line in the workspace feed.",
-      status: "done",
-      priority: "medium",
-      assigneeId: jordan.id,
-      position: 2,
-      labels: ["Feature"],
-    },
-    {
-      id: crypto.randomUUID(),
-      projectId: websiteId,
-      number: 1,
-      title: "Homepage hero draft",
-      description: "A short explanation of workspaces, boards, and the activity feed.",
-      status: "in_review",
-      priority: "medium",
-      assigneeId: owner.id,
-      position: 1,
-      labels: ["Docs"],
-    },
-  ];
-
-  for (const task of seedTasks) {
+  for (const [index, task] of DEMO_TASKS.entries()) {
+    const id = crypto.randomUUID();
     await db.insert(tasks).values({
-      id: task.id,
-      projectId: task.projectId,
+      id,
+      projectId: projectIds.get(task.project)!,
       number: task.number,
       title: task.title,
       description: task.description,
       status: task.status,
       priority: task.priority,
-      assigneeId: task.assigneeId,
+      assigneeId: task.assignee ? personId(task.assignee) : null,
       createdById: owner.id,
-      position: task.position,
+      position: index + 1,
     });
-    if (task.labels.length > 0) {
-      await db.insert(taskLabels).values(
-        task.labels.map((name) => ({
-          taskId: task.id,
-          labelId: labelIds.get(name)!,
-        })),
-      );
-    }
+    await db.insert(taskLabels).values(
+      task.labels.map((name) => ({
+        taskId: id,
+        labelId: labelIds.get(name)!,
+      })),
+    );
     for (const comment of task.comments ?? []) {
       await db.insert(comments).values({
         id: crypto.randomUUID(),
-        taskId: task.id,
-        authorId: comment.authorId,
+        taskId: id,
+        authorId: personId(comment.author),
         body: comment.body,
+        createdAt: minutesAgo(comment.minutesAgo),
       });
     }
   }
 
-  const feed = [
-    { summary: `Created the ${DEMO_WORKSPACE.name} workspace`, type: "workspace.created", minutes: 400 },
-    { summary: "Created project Platform", type: "project.created", minutes: 380 },
-    { summary: "Created project Website", type: "project.created", minutes: 370 },
-    { summary: "Added Jordan Hale to the workspace", type: "member.joined", minutes: 360 },
-    { summary: "Added Sam Okonkwo to the workspace", type: "member.joined", minutes: 350 },
-    { summary: "Created PLT-3 Workspace switcher polish", type: "task.created", minutes: 200 },
-    { summary: "Moved PLT-5 to in review", type: "task.status_changed", minutes: 80 },
-    { summary: "Commented on PLT-5", type: "comment.created", minutes: 40 },
-  ];
-
-  for (const entry of feed) {
+  for (const entry of DEMO_ACTIVITY) {
     await db.insert(activity).values({
       id: crypto.randomUUID(),
       workspaceId: workspace.id,
-      actorId: owner.id,
+      actorId: personId(entry.actor),
       type: entry.type,
       summary: entry.summary,
-      createdAt: new Date(now.getTime() - entry.minutes * 60_000),
+      createdAt: minutesAgo(entry.minutesAgo),
     });
   }
 

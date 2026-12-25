@@ -3,12 +3,11 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 
 import { MemberForm } from "@/components/member-form";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { MemberList } from "@/components/member-list";
 import { getWorkspaceAccess, listMembers } from "@/db/boards";
 import { canManageMembers } from "@/lib/domain";
 import { getSession } from "@/lib/session";
-import { initials, signInPath } from "@/lib/utils";
+import { signInPath } from "@/lib/utils";
 
 export const instant = false;
 
@@ -38,27 +37,7 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
           </p>
         </div>
       ) : null}
-      <ul className="grid max-w-2xl gap-2">
-        {members.map((member) => (
-          <li
-            key={member.id}
-            className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2"
-          >
-            <div className="flex items-center gap-3">
-              <Avatar>
-                <AvatarFallback>{initials(member.name)}</AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="text-sm font-medium">{member.name}</p>
-                <p className="text-xs text-muted-foreground">{member.email}</p>
-              </div>
-            </div>
-            <Badge variant="outline" className="capitalize">
-              {member.role}
-            </Badge>
-          </li>
-        ))}
-      </ul>
+      <MemberList members={members} />
     </div>
   );
 }

@@ -7,18 +7,18 @@ import { Button } from "@/components/ui/button";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
 
   return (
     <Button
       type="button"
       variant="outline"
       size="icon"
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      suppressHydrationWarning
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label="Toggle dark mode"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      {/* The server does not know the theme, so CSS picks the icon. */}
+      <Sun className="hidden size-4 dark:block" />
+      <Moon className="size-4 dark:hidden" />
     </Button>
   );
 }

@@ -15,7 +15,7 @@ export function SignOutButton() {
       size="sm"
       onClick={async () => {
         await authClient.signOut();
-        router.push("/");
+        router.push("/sign-in");
         router.refresh();
       }}
     >
