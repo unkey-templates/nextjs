@@ -3,6 +3,7 @@ import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { resolveMetadataBase } from "@/lib/metadata-base";
 
 import "./globals.css";
 
@@ -21,10 +22,8 @@ const display = Fraunces({
   subsets: ["latin"],
 });
 
-const appUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(appUrl),
+  metadataBase: resolveMetadataBase(process.env.BETTER_AUTH_URL),
   title: {
     default: "Boards",
     template: "%s · Boards",

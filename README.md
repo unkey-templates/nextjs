@@ -118,7 +118,7 @@ Open http://127.0.0.1:3000. After seeding, sign in as `avery@northwind.dev` with
 | `DATABASE_URL` | Runtime | Pooled Postgres URL. The app sets `prepare: false` for PgBouncer. |
 | `DATABASE_UNPOOLED_URL` | Migrations | Direct Postgres URL. Falls back to `DATABASE_URL`. |
 | `BETTER_AUTH_SECRET` | Yes | Better Auth secret. |
-| `BETTER_AUTH_URL` | Yes | Public base URL. Use `https://` in production so cookies are marked Secure. |
+| `BETTER_AUTH_URL` | Yes | Public base URL, also used for canonical links and social images. Use `https://` in production so cookies are marked Secure. |
 | `PORT` | Platform | Port passed to `next start`. Defaults to 3000. |
 
 ## Scripts
